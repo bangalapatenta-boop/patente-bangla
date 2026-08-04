@@ -38,7 +38,6 @@ class _PatenteBanglaAppState extends State<PatenteBanglaApp> {
 
   @override
   Widget build(BuildContext context) {
-    const navy = Color(0xFF0D1F3C);
     const blue = Color(0xFF2F73E8);
 
     return MaterialApp(
@@ -76,22 +75,22 @@ class _PatenteBanglaAppState extends State<PatenteBanglaApp> {
         ),
       ),
       home: SplashScreen(
-        onStart: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => AppShell(
-              darkMode: _darkMode,
-              onToggleTheme: _toggleTheme,
-            ),
-          ),
-        ),
+        darkMode: _darkMode,
+        onToggleTheme: _toggleTheme,
       ),
     );
   }
 }
 
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key, required this.onStart});
-  final VoidCallback onStart;
+  const SplashScreen({
+    super.key,
+    required this.darkMode,
+    required this.onToggleTheme,
+  });
+
+  final bool darkMode;
+  final VoidCallback onToggleTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +141,16 @@ class SplashScreen extends StatelessWidget {
                 SizedBox(
                   width: 280,
                   child: FilledButton(
-                    onPressed: onStart,
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => AppShell(
+                            darkMode: darkMode,
+                            onToggleTheme: onToggleTheme,
+                          ),
+                        ),
+                      );
+                    },
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF2F73E8),
                       padding: const EdgeInsets.symmetric(vertical: 16),
