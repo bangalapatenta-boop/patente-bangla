@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -267,7 +268,7 @@ class HomeScreen extends StatelessWidget {
               ),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
             ),
-            padding: const EdgeInsets.fromLTRB(18, 24, 18, 84),
+            padding: const EdgeInsets.fromLTRB(18, 24, 18, 52),
             child: SafeArea(
               bottom: false,
               child: Column(
@@ -330,11 +331,11 @@ class HomeScreen extends StatelessWidget {
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Transform.translate(
-                offset: const Offset(0, -58),
+                offset: const Offset(0, -30),
                 child: _DailyGoalCard(onStartQuiz: onStartQuiz),
               ),
               Transform.translate(
-                offset: const Offset(0, -38),
+                offset: const Offset(0, -12),
                 child: Column(
                   children: [
                     _SectionTitle(title: 'Scelta rapida'),
@@ -756,6 +757,7 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  final FlutterTts _flutterTts = FlutterTts();
   int _index = 0;
   int _score = 0;
   bool _answered = false;
@@ -768,6 +770,9 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void initState() {
     super.initState();
+    _flutterTts.setLanguage('it-IT');
+    _flutterTts.setSpeechRate(0.45);
+    _flutterTts.setPitch(1.0);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_seconds <= 0) {
@@ -782,6 +787,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _flutterTts.stop();
     super.dispose();
   }
 
@@ -829,6 +835,11 @@ class _QuizScreenState extends State<QuizScreen> {
       showDragHandle: true,
       builder: (_) => HelpSheet(question: _question),
     );
+  }
+
+  Future<void> _speakQuestion() async {
+    await _flutterTts.stop();
+    await _flutterTts.speak(_question.italian);
   }
 
   @override
@@ -886,7 +897,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      IconButton(onPressed: () {}, icon: const Icon(Icons.volume_up_outlined)),
+                      IconButton(onPressed: _speakQuestion, icon: const Icon(Icons.volume_up_outlined)),
                       IconButton(onPressed: () {}, icon: const Icon(Icons.flag_outlined)),
                       TextButton(onPressed: _openHelp, child: const Text('বাংলা')),
                     ],
