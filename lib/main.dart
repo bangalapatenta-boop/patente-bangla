@@ -758,6 +758,9 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizScreenState extends State<QuizScreen> {
   final FlutterTts _flutterTts = FlutterTts();
+  bool _ttsReady = false;
+  bool _ttsInitializing = false;
+  bool _ttsSpeaking = false;
   int _index = 0;
   int _score = 0;
   bool _answered = false;
@@ -770,9 +773,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void initState() {
     super.initState();
-    _flutterTts.setLanguage('it-IT');
-    _flutterTts.setSpeechRate(0.45);
-    _flutterTts.setPitch(1.0);
+    unawaited(_initializeTts());
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_seconds <= 0) {
@@ -787,8 +788,42 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    _flutterTts.stop();
+    unawaited(_flutterTts.stop());
     super.dispose();
+  }
+
+  Future<bool> _initializeTts() async {
+    if (_ttsReady) return true;
+    if (_ttsInitializing) return false;
+
+    _ttsInitializing = true;
+    try {
+      final available = await _flutterTts.isLanguageAvailable('it-IT');
+      if (available != true) return false;
+
+      await _flutterTts.setLanguage('it-IT');
+      await _flutterTts.setSpeechRate(0.45);
+      await _flutterTts.setPitch(1.0);
+      await _flutterTts.setAwaitSpeakCompletion(true);
+      _ttsReady = true;
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _ttsInitializing = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _showTtsUnavailable() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Voce italiana non disponibile. Installa o attiva una voce italiana nelle impostazioni del dispositivo.',
+        ),
+      ),
+    );
   }
 
   String get _time {
@@ -838,8 +873,22 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _speakQuestion() async {
-    await _flutterTts.stop();
-    await _flutterTts.speak(_question.italian);
+    if (_ttsSpeaking) return;
+    if (!_ttsReady && !await _initializeTts()) {
+      _showTtsUnavailable();
+      return;
+    }
+
+    if (mounted) setState(() => _ttsSpeaking = true);
+    try {
+      await _flutterTts.stop();
+      final result = await _flutterTts.speak(_question.italian);
+      if (result != 1) _showTtsUnavailable();
+    } catch (_) {
+      _showTtsUnavailable();
+    } finally {
+      if (mounted) setState(() => _ttsSpeaking = false);
+    }
   }
 
   @override
@@ -897,7 +946,16 @@ class _QuizScreenState extends State<QuizScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      IconButton(onPressed: _speakQuestion, icon: const Icon(Icons.volume_up_outlined)),
+                      IconButton(
+                        tooltip: _ttsSpeaking ? 'Riproduzione in corso' : 'Ascolta la domanda',
+                        onPressed: _ttsSpeaking || _ttsInitializing ? null : _speakQuestion,
+                        icon: _ttsSpeaking || _ttsInitializing
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.volume_up_outlined),
+                      ),
                       IconButton(onPressed: () {}, icon: const Icon(Icons.flag_outlined)),
                       TextButton(onPressed: _openHelp, child: const Text('বাংলা')),
                     ],

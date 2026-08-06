@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -17,16 +18,25 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.44.8
           channel: stable
+          cache: true
 
       - name: Flutter Version
         run: flutter --version
 
       - name: Create Android Project
-        run: flutter create .
+        if: ${{ hashFiles('android/app/build.gradle', 'android/app/build.gradle.kts') == '' }}
+        run: flutter create --platforms=android .
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
 
       - name: Build APK
         run: flutter build apk --release
